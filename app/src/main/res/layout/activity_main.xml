@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <Button
+            android:id="@+id/btnSelectDevice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Select GNSS Device"
+            android:layout_marginTop="8dp"/>
+
+        <!-- STATUS -->
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Status"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- RAW NMEA -->
+        <TextView
+            android:id="@+id/rawText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Raw NMEA:"
+            android:textSize="12sp"
+            android:textColor="#AAAAAA"
+            android:paddingTop="8dp"
+            android:visibility="gone"/>
+
+        <!-- GNSS FIELDS -->
+        <TextView
+            android:id="@+id/timeText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Time" />
+
+        <TextView
+            android:id="@+id/dateText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Date" />
+
+        <TextView
+            android:id="@+id/validText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fix Valid" />
+
+        <TextView
+            android:id="@+id/latText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Latitude" />
+
+        <TextView
+            android:id="@+id/lonText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Longitude" />
+
+        <TextView
+            android:id="@+id/speedText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Speed" />
+
+        <!-- MAP TITLE -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Live Map"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:paddingTop="12dp" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="300dp"
+            android:layout_marginTop="12dp">
+
+            <org.osmdroid.views.MapView
+                android:id="@+id/map"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+            <!-- FREE OPENSTREETMAP -->
+            <ImageButton
+                android:id="@+id/btnFocusMap"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="16dp"
+                android:background="@android:color/transparent"
+                android:src="@drawable/ic_my_location"
+                android:contentDescription="Focus on GNSS"/>
+
+        </FrameLayout>
+
+        <Button
+            android:id="@+id/btnCamera"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Capture Media"
+            android:layout_marginTop="8dp"/>
+        <Button
+            android:id="@+id/btnGallery"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Gallery"
+            android:layout_marginTop="8dp" />
+        <Button
+            android:id="@+id/btnCaptureKmz"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Capture KMZ"
+            android:layout_marginTop="8dp"/>
+        <Button
+            android:id="@+id/btnStopGnss"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="STOP GNSS"
+            android:textAllCaps="false"/>
+
+
+
+    </LinearLayout>
+</ScrollView>
