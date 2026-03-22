@@ -12,7 +12,6 @@ import android.bluetooth.BluetoothSocket;
 import android.content.Intent;
 
 import android.location.Location;
-import android.location.LocationManager;
 
 import android.os.Build;
 import android.os.Handler;
@@ -28,7 +27,6 @@ import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 
 import org.json.JSONObject;
-import org.osmdroid.util.GeoPoint;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -37,10 +35,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 import java.util.Calendar;
-import java.util.Locale;
 import java.util.TimeZone;
 import java.util.UUID;
-import java.net.Socket;
 
 public class GnssMockService extends Service {
 
@@ -58,7 +54,6 @@ public class GnssMockService extends Service {
 
     private volatile boolean isReading = false;
 
-    // ⭐ track connected device
     private String connectedDeviceName = null;
 
     public static final String ACTION_STOP_GNSS = "ACTION_STOP_GNSS";
@@ -70,13 +65,7 @@ public class GnssMockService extends Service {
 
     private static final UUID SPP_UUID =
             UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
-    private OutputStream bluetoothOutputStream;
 
-    private Socket ntripSocket;
-    private OutputStream ntripOut;
-    private InputStream ntripIn;
-
-    private volatile boolean isNtripRunning = false;
     @Override
     public void onCreate() {
         super.onCreate();
@@ -117,9 +106,7 @@ public class GnssMockService extends Service {
         }
 
         if (intent != null && intent.hasExtra("device")) {
-            BluetoothDevice device =
-                    intent.getParcelableExtra("device");
-
+            BluetoothDevice device = intent.getParcelableExtra("device");
             startBluetooth(device);
         }
 
@@ -131,7 +118,6 @@ public class GnssMockService extends Service {
 
     private void stopGnssService() {
 
-        // ⭐ notify backend device disconnected
         if (connectedDeviceName != null) {
             disconnectDeviceFromServer(connectedDeviceName);
             connectedDeviceName = null;
@@ -157,14 +143,6 @@ public class GnssMockService extends Service {
             fusedClient.setMockMode(false);
         } catch (Exception ignored) {}
 
-        try {
-            LocationManager lm =
-                    (LocationManager) getSystemService(LOCATION_SERVICE);
-
-            lm.removeTestProvider(LocationManager.GPS_PROVIDER);
-
-        } catch (Exception ignored) {}
-
         stopForeground(true);
         stopSelf();
     }
@@ -177,9 +155,7 @@ public class GnssMockService extends Service {
 
                 stopCurrentConnection();
 
-                BluetoothAdapter
-                        .getDefaultAdapter()
-                        .cancelDiscovery();
+                BluetoothAdapter.getDefaultAdapter().cancelDiscovery();
 
                 bluetoothSocket =
                         device.createRfcommSocketToServiceRecord(SPP_UUID);
@@ -190,10 +166,8 @@ public class GnssMockService extends Service {
 
                 isReading = true;
 
-                // ⭐ remember device name
                 connectedDeviceName = device.getName();
 
-                // ⭐ register device
                 registerDeviceToServer(connectedDeviceName);
 
                 sendConnectionStatus(STATUS_CONNECTED);
@@ -242,9 +216,7 @@ public class GnssMockService extends Service {
 
                 int n = inputStream.read(buf);
 
-                if (n == -1) {
-                    throw new Exception("Stream closed");
-                }
+                if (n == -1) throw new Exception("Stream closed");
 
                 sb.append(new String(buf, 0, n));
 
@@ -267,7 +239,6 @@ public class GnssMockService extends Service {
 
                 sendConnectionStatus(STATUS_DISCONNECTED);
 
-                // ⭐ backend disconnect
                 if (connectedDeviceName != null) {
                     disconnectDeviceFromServer(connectedDeviceName);
                     connectedDeviceName = null;
@@ -275,7 +246,6 @@ public class GnssMockService extends Service {
             }
 
         } finally {
-
             stopCurrentConnection();
         }
     }
@@ -298,12 +268,9 @@ public class GnssMockService extends Service {
 
             currentLat = lat;
             currentLon = lon;
-            currentTime =
-                    parseGnssDateTime(f[1], f[9]);
+            currentTime = parseGnssDateTime(f[1], f[9]);
 
-            Intent update =
-                    new Intent("GNSS_UPDATE_UI");
-
+            Intent update = new Intent("GNSS_UPDATE_UI");
             update.putExtra("lat", currentLat);
             update.putExtra("lon", currentLon);
             update.putExtra("time", currentTime);
@@ -315,7 +282,6 @@ public class GnssMockService extends Service {
     private long parseGnssDateTime(String t, String d) {
 
         try {
-
             int h = Integer.parseInt(t.substring(0, 2));
             int m = Integer.parseInt(t.substring(2, 4));
             int s = Integer.parseInt(t.substring(4, 6));
@@ -324,15 +290,12 @@ public class GnssMockService extends Service {
             int mon = Integer.parseInt(d.substring(2, 4)) - 1;
             int year = 2000 + Integer.parseInt(d.substring(4, 6));
 
-            Calendar c =
-                    Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-
+            Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
             c.set(year, mon, day, h, m, s);
 
             return c.getTimeInMillis();
 
         } catch (Exception e) {
-
             return System.currentTimeMillis();
         }
     }
@@ -344,19 +307,135 @@ public class GnssMockService extends Service {
         double val = Double.parseDouble(v);
 
         int deg = (int) (val / 100);
-
         double min = val - deg * 100;
 
         double res = deg + min / 60;
 
-        return ("S".equals(d) || "W".equals(d))
-                ? -res
-                : res;
+        return ("S".equals(d) || "W".equals(d)) ? -res : res;
     }
 
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
+    private final Runnable mockRunnable = new Runnable() {
+
+        @Override
+        public void run() {
+
+            if (currentLat == 0 || currentLon == 0) {
+                handler.postDelayed(this, 500);
+                return;
+            }
+
+            try {
+
+                Location mock = new Location("fused");
+
+                mock.setLatitude(currentLat);
+                mock.setLongitude(currentLon);
+                mock.setAccuracy(5.0f);
+                mock.setTime(System.currentTimeMillis());
+                mock.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+
+                fusedClient.setMockLocation(mock);
+
+                Log.d("MOCK", "Injected: " + currentLat + ", " + currentLon);
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            handler.postDelayed(this, 500);
+        }
+    };
+
+    private void registerDeviceToServer(String deviceName) {
+
+        new Thread(() -> {
+
+            try {
+
+                URL url = new URL(
+                        "https://gnss-backend.technotrendz.co.in/api/devices/connect"
+                );
+
+                HttpURLConnection conn =
+                        (HttpURLConnection) url.openConnection();
+
+                conn.setRequestMethod("POST");
+
+                conn.setRequestProperty(
+                        "Content-Type",
+                        "application/json"
+                );
+
+                String token =
+                        LoginViewsActivity.SESSION_TOKEN;
+
+                conn.setRequestProperty(
+                        "Authorization",
+                        "Bearer " + token
+                );
+
+                conn.setDoOutput(true);
+
+                JSONObject body = new JSONObject();
+                body.put("deviceId", deviceName);
+
+                OutputStream os = conn.getOutputStream();
+                os.write(body.toString().getBytes());
+                os.close();
+
+                conn.getResponseCode();
+
+            } catch (Exception e) {
+                Log.e("DEVICE_REGISTER", "Failed: " + e.toString());
+            }
+
+        }).start();
+    }
+
+    private void disconnectDeviceFromServer(String deviceName) {
+
+        new Thread(() -> {
+
+            try {
+
+                URL url = new URL(
+                        "https://gnss-backend.technotrendz.co.in/api/devices/disconnect"
+                );
+
+                HttpURLConnection conn =
+                        (HttpURLConnection) url.openConnection();
+
+                conn.setRequestMethod("POST");
+
+                conn.setRequestProperty(
+                        "Content-Type",
+                        "application/json"
+                );
+
+                String token =
+                        LoginViewsActivity.SESSION_TOKEN;
+
+                conn.setRequestProperty(
+                        "Authorization",
+                        "Bearer " + token
+                );
+
+                conn.setDoOutput(true);
+
+                JSONObject body = new JSONObject();
+                body.put("deviceId", deviceName);
+
+                OutputStream os = conn.getOutputStream();
+                os.write(body.toString().getBytes());
+                os.close();
+
+                conn.getResponseCode();
+
+            } catch (Exception e) {
+                Log.e("DEVICE_DISCONNECT", "Failed: " + e.toString());
+            }
+
+        }).start();
     }
 
     private void createChannel() {
@@ -375,156 +454,8 @@ public class GnssMockService extends Service {
         }
     }
 
-    private final Runnable mockRunnable = new Runnable() {
-
-        @Override
-        public void run() {
-
-            if (currentLat == 0 || currentLon == 0) {
-
-                handler.postDelayed(this, 1000);
-                return;
-            }
-
-            try {
-
-                LocationManager lm =
-                        (LocationManager) getSystemService(LOCATION_SERVICE);
-
-                try {
-
-                    lm.addTestProvider(
-                            LocationManager.GPS_PROVIDER,
-                            false, false, false, false,
-                            true, true, true,
-                            0, 5
-                    );
-
-                } catch (Exception ignored) {}
-
-                lm.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true);
-
-                Location mock =
-                        new Location(LocationManager.GPS_PROVIDER);
-
-                mock.setLatitude(currentLat);
-                mock.setLongitude(currentLon);
-                mock.setAccuracy(1.0f);
-                mock.setTime(currentTime);
-                mock.setElapsedRealtimeNanos(
-                        SystemClock.elapsedRealtimeNanos()
-                );
-
-                lm.setTestProviderLocation(LocationManager.GPS_PROVIDER, mock);
-
-            } catch (Exception e) {
-
-                e.printStackTrace();
-            }
-
-            handler.postDelayed(this, 1000);
-        }
-    };
-
-    private void registerDeviceToServer(String deviceName) {
-
-        new Thread(() -> {
-
-            try {
-
-                URL url = new URL(
-                        "https://embattled-marylee-unwed.ngrok-free.dev/api/devices/connect"
-                );
-
-                HttpURLConnection conn =
-                        (HttpURLConnection) url.openConnection();
-
-                conn.setRequestMethod("POST");
-
-                conn.setRequestProperty(
-                        "Content-Type",
-                        "application/json"
-                );
-
-                String token =
-                        LoginViewsActivity.SESSION_TOKEN;
-
-                conn.setRequestProperty(
-                        "Authorization",
-                        "Bearer " + token
-                );
-
-                conn.setDoOutput(true);
-
-                JSONObject body = new JSONObject();
-                body.put("deviceId", deviceName);
-
-                OutputStream os =
-                        conn.getOutputStream();
-
-                os.write(body.toString().getBytes());
-
-                os.close();
-
-                conn.getResponseCode();
-
-            } catch (Exception e) {
-
-                Log.e("DEVICE_REGISTER",
-                        "Failed: " + e.toString());
-            }
-
-        }).start();
-    }
-
-    private void disconnectDeviceFromServer(String deviceName) {
-
-        new Thread(() -> {
-
-            try {
-
-                URL url = new URL(
-                        "https://embattled-marylee-unwed.ngrok-free.dev/api/devices/disconnect"
-                );
-
-                HttpURLConnection conn =
-                        (HttpURLConnection) url.openConnection();
-
-                conn.setRequestMethod("POST");
-
-                conn.setRequestProperty(
-                        "Content-Type",
-                        "application/json"
-                );
-
-                String token =
-                        LoginViewsActivity.SESSION_TOKEN;
-
-                conn.setRequestProperty(
-                        "Authorization",
-                        "Bearer " + token
-                );
-
-                conn.setDoOutput(true);
-
-                JSONObject body = new JSONObject();
-                body.put("deviceId", deviceName);
-
-                OutputStream os =
-                        conn.getOutputStream();
-
-                os.write(body.toString().getBytes());
-
-                os.close();
-
-                conn.getResponseCode();
-
-            } catch (Exception e) {
-
-                Log.e("DEVICE_DISCONNECT",
-                        "Failed: " + e.toString());
-            }
-
-        }).start();
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
     }
 }

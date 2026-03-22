@@ -1,93 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#F8FAFC">
+    android:layout_height="match_parent">
 
+    <!-- FULLSCREEN MAP -->
+    <org.osmdroid.views.MapView
+        android:id="@+id/map"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- TOP INFO BAR -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="12dp"
+        android:background="#66000000"
+        android:elevation="12dp"
+        android:translationZ="12dp">
 
-        <!-- Title -->
-        <TextView
-            android:id="@+id/surveyTitle"
-            android:layout_width="wrap_content"
+        <!-- ROW 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Survey"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:textColor="#111827"
-            android:layout_marginBottom="4dp"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
+            <TextView
+                android:id="@+id/surveyTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="Survey"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"/>
+
+            <Button
+                android:id="@+id/connectGnssBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="Connect"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:backgroundTint="#2563EB"
+                android:textColor="#FFFFFF"/>
+        </LinearLayout>
+
+        <!-- ROW 2 -->
         <TextView
             android:id="@+id/assignmentId"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Assignment ID"
-            android:textColor="#374151"
-            android:layout_marginBottom="20dp"/>
+            android:textSize="12sp"
+            android:textColor="#E5E7EB"
+            android:layout_marginTop="2dp"/>
+    </LinearLayout>
 
-        <!-- Connect -->
-        <Button
-            android:id="@+id/connectGnssBtn"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="Connect GNSS"
-            android:textAllCaps="false"
-            android:backgroundTint="#2563EB"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="12dp"/>
+    <!-- RIGHT SIDE FLOATING BUTTONS -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:elevation="15dp"
+        android:translationZ="15dp">
 
-        <!-- Start Recording -->
-        <Button
-            android:id="@+id/startRecordingBtn"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Start Survey"
-            android:textAllCaps="false"
-            android:textStyle="bold"
-            android:backgroundTint="#16A34A"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="12dp"/>
-
-        <!-- Map -->
-        <org.osmdroid.views.MapView
-            android:id="@+id/map"
-            android:layout_width="match_parent"
-            android:layout_height="350dp"
-            android:layout_marginBottom="12dp"/>
-
-        <!-- Focus -->
-        <Button
+        <!-- Focus button -->
+        <ImageButton
             android:id="@+id/btnFocusMap"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="Focus on GNSS"
-            android:textAllCaps="false"
-            android:backgroundTint="#6B7280"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="16dp"/>
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginBottom="12dp"
+            android:src="@android:drawable/ic_menu_mylocation"
+            android:background="@android:color/transparent"
+            android:backgroundTint="#3B82F6"
+            android:tint="#0077B6"/>
 
-        <!-- Media Section -->
+        <!-- Capture button -->
+        <ImageButton
+            android:id="@+id/btnCaptureMedia"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:src="@android:drawable/ic_menu_camera"
+            android:background="@android:color/transparent"
+            android:backgroundTint="#60A5FA"
+            android:tint="#0077B6"/>
+
+    </LinearLayout>
+    <!-- BOTTOM CONTROL PANEL -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:background="#66000000"
+        android:elevation="12dp"
+        android:translationZ="12dp">
+
+        <!-- ROW 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <Button
+                android:id="@+id/startRecordingBtn"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Start"
+                android:textAllCaps="false"
+                android:textStyle="bold"
+                android:backgroundTint="#16A34A"
+                android:textColor="#FFFFFF"/>
+        </LinearLayout>
+
+        <!-- ROW 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center"
-            android:layout_marginBottom="20dp">
-
-            <Button
-                android:id="@+id/btnCaptureMedia"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="48dp"
-                android:text="Capture"
-                android:textAllCaps="false"
-                android:backgroundTint="#111827"
-                android:textColor="#FFFFFF"
-                android:layout_marginEnd="8dp"/>
+            android:layout_marginTop="8dp">
 
             <Button
                 android:id="@+id/btnGallery"
@@ -97,17 +132,9 @@
                 android:text="Gallery"
                 android:textAllCaps="false"
                 android:backgroundTint="#374151"
-                android:textColor="#FFFFFF"/>
-        </LinearLayout>
+                android:textColor="#FFFFFF"
+                android:layout_marginEnd="6dp"/>
 
-        <!-- Break + Logout Row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="12dp">
-
-            <!-- Break Button -->
             <Button
                 android:id="@+id/breakBtn"
                 android:layout_width="0dp"
@@ -117,9 +144,16 @@
                 android:textAllCaps="false"
                 android:backgroundTint="#F59E0B"
                 android:textColor="#FFFFFF"
-                android:layout_marginEnd="8dp"/>
+                android:layout_marginStart="6dp"/>
+        </LinearLayout>
 
-            <!-- Logout Button -->
+        <!-- ROW 3 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+
             <Button
                 android:id="@+id/logoutBtn"
                 android:layout_width="0dp"
@@ -127,21 +161,22 @@
                 android:layout_height="48dp"
                 android:text="Logout"
                 android:textAllCaps="false"
-                android:backgroundTint="#2563EB"
-                android:textColor="#FFFFFF"/>
+                android:backgroundTint="#6B7280"
+                android:textColor="#FFFFFF"
+                android:layout_marginEnd="6dp"/>
 
+            <Button
+                android:id="@+id/completeBtn"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:text="Complete"
+                android:textAllCaps="false"
+                android:backgroundTint="#DC2626"
+                android:textColor="#FFFFFF"
+                android:layout_marginStart="6dp"/>
         </LinearLayout>
 
-        <!-- Complete Assignment -->
-        <Button
-            android:id="@+id/completeBtn"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="Complete Assignment"
-            android:textAllCaps="false"
-            android:backgroundTint="#DC2626"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="16dp"/>
-
     </LinearLayout>
-</ScrollView>
+
+</FrameLayout>

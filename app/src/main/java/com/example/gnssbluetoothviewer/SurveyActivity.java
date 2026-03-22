@@ -49,6 +49,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import org.json.JSONObject;
 import android.speech.tts.TextToSpeech;
+import org.osmdroid.views.overlay.gestures.RotationGestureOverlay;
 import java.util.Locale;
 import android.os.Build;
 
@@ -66,7 +67,9 @@ public class SurveyActivity extends AppCompatActivity {
 
     String assignmentId;
 
-    Button connectGnssBtn, startBtn, pauseBtn, completeBtn, focusBtn;
+    Button connectGnssBtn, startBtn, pauseBtn, completeBtn;
+    ImageButton focusBtn;
+    ImageButton captureBtn;
 
     BluetoothDevice selectedDevice = null;
 
@@ -82,7 +85,8 @@ public class SurveyActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> photoLauncher;
     private ActivityResultLauncher<Intent> videoLauncher;
     /* ===== MEDIA SUPPORT ===== */
-
+    private float lastBearing = 0f;
+    private boolean hasBearing = false;
     private double lastLat = 0;
     private double lastLon = 0;
     private boolean hasValidFix = false;
@@ -159,8 +163,8 @@ public class SurveyActivity extends AppCompatActivity {
         map.setMaxZoomLevel(21.0);
         map.setMinZoomLevel(3.0);   // optional safety
         liveMarker = new Marker(map);
+        liveMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         map.getOverlays().add(liveMarker);
-
         connectGnssBtn.setOnClickListener(v -> showDevicePicker());
         breakBtn = findViewById(R.id.breakBtn);
         logoutBtn = findViewById(R.id.logoutBtn);
@@ -274,10 +278,18 @@ public class SurveyActivity extends AppCompatActivity {
 //        pauseBtn.setOnClickListener(v -> isRecording = false);
 
         focusBtn.setOnClickListener(v -> {
+
             autoFollowEnabled = true;
 
             if (liveMarker.getPosition() != null) {
-                map.getController().animateTo(liveMarker.getPosition());
+
+                // Reset orientation smoothly
+                map.setMapOrientation(-filteredBearing);
+
+                updateNavigation(liveMarker.getPosition());
+
+                map.getController().setZoom(19.5);
+
             }
         });
 
@@ -294,8 +306,8 @@ public class SurveyActivity extends AppCompatActivity {
             autoFollowEnabled = false;
             return false;
         });
-        findViewById(R.id.btnCaptureMedia)
-                .setOnClickListener(v -> {
+        captureBtn = findViewById(R.id.btnCaptureMedia);
+        captureBtn.setOnClickListener(v -> {
                     if (!hasCameraPermission()) {
                         cameraPermissionLauncher.launch(
                                 android.Manifest.permission.CAMERA
@@ -331,52 +343,19 @@ public class SurveyActivity extends AppCompatActivity {
                 hasValidFix = true;
                 GnssStateHolder.update(lat, lon);
                 GeoPoint gp = new GeoPoint(lat, lon);
+
+// ✅ Always update marker
                 liveMarker.setPosition(gp);
 
-                // 🔥 ROTATE MAP BASED ON MOVEMENT
-                if (previousPoint != null) {
-
-                    float rawBearing = calculateBearing(previousPoint, gp);
-
-                    // 🔥 Prevent rotation if speed too low (standing still)
-                    if (currentSpeedKmh > 1.0) {
-
-                        // 🔥 Adaptive smoothing factor based on speed
-                        float alpha;
-
-                        if (currentSpeedKmh < 5) {
-                            alpha = 0.1f;       // heavy smoothing
-                        } else if (currentSpeedKmh < 15) {
-                            alpha = 0.25f;      // medium smoothing
-                        } else {
-                            alpha = 0.5f;       // fast response
-                        }
-
-                        // 🔥 Handle angle wraparound (0 ↔ 360 fix)
-                        float delta = rawBearing - filteredBearing;
-                        if (delta > 180) delta -= 360;
-                        if (delta < -180) delta += 360;
-
-                        filteredBearing = filteredBearing + alpha * delta;
-
-                        // 🔥 Smooth orientation interpolation
-                        float targetOrientation = -filteredBearing;
-                        currentOrientation = currentOrientation +
-                                0.2f * (targetOrientation - currentOrientation);
-
-                        map.setMapOrientation(currentOrientation);
-                    }
+// ✅ Only follow when enabled (ONLY ONCE)
+                if (autoFollowEnabled) {
+                    updateNavigation(gp);
                 }
-                previousPoint = gp;
 
+// ✅ Recording logic stays same
                 if (isRecording && currentTrack != null) {
                     currentTrack.addPoint(gp);
                     appendTrackPoint(gp);
-                }
-
-                // 🔥 ONLY FOLLOW IF ENABLED
-                if (autoFollowEnabled) {
-                    map.getController().animateTo(gp);
                 }
 
                 map.invalidate();
@@ -1754,5 +1733,70 @@ public class SurveyActivity extends AppCompatActivity {
         }
 
         return total;
+    }
+    private GeoPoint getNavigationOffsetPoint(GeoPoint gp) {
+
+        double distanceMeters = 60; // adjust if needed
+
+        double bearingRad = Math.toRadians(filteredBearing);
+
+        double dLat = -(distanceMeters / 111111.0) * Math.cos(bearingRad);
+        double dLon = -(distanceMeters / (111111.0 * Math.cos(Math.toRadians(gp.getLatitude())))) * Math.sin(bearingRad);
+
+        return new GeoPoint(
+                gp.getLatitude() + dLat,
+                gp.getLongitude() + dLon
+        );
+    }
+    private float smoothBearing(float newBearing) {
+
+        if (!hasBearing) {
+            lastBearing = newBearing;
+            hasBearing = true;
+            return newBearing;
+        }
+
+        float diff = newBearing - lastBearing;
+
+        if (diff > 180) diff -= 360;
+        if (diff < -180) diff += 360;
+
+        float alpha = 0.15f;
+
+        lastBearing = lastBearing + alpha * diff;
+
+        return lastBearing;
+    }
+    private void updateNavigation(GeoPoint gp) {
+
+        if (previousPoint == null) {
+            previousPoint = gp;
+            return;
+        }
+
+        float rawBearing = calculateBearing(previousPoint, gp);
+
+        // Ignore jitter when slow
+        if (currentSpeedKmh < 1.5) {
+            rawBearing = lastBearing;
+        }
+
+        float smooth = smoothBearing(rawBearing);
+
+        filteredBearing = smooth;
+
+        // ✅ Rotate map
+        map.setMapOrientation(360 - smooth);
+
+        // ✅ Keep marker upright (like Google Maps)
+        liveMarker.setRotation(0);
+
+        // ✅ Offset camera (YOU ALREADY HAVE THIS METHOD)
+        GeoPoint target = getNavigationOffsetPoint(gp);
+
+        // ✅ Smooth camera follow
+        map.getController().animateTo(target);
+
+        previousPoint = gp;
     }
 }
