@@ -1,0 +1,7 @@
+package com.technotrendz.technortk.models;
+
+public class Assignment {
+    public String _id;
+    public String surveyName;
+    public String status;
+}
